@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WaveETH Staking</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #030d1a;
+    --surface: #071828;
+    --surface2: #0a2035;
+    --accent: #00c6ff;
+    --accent2: #0072ff;
+    --accent3: #00ffc6;
+    --text: #e0f4ff;
+    --muted: #4a7fa0;
+    --border: rgba(0,198,255,0.15);
+    --glow: 0 0 24px rgba(0,198,255,0.25);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+    position: relative;
+  }
+
+  /* Animated ocean background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 80% 50% at 20% 10%, rgba(0,114,255,0.18) 0%, transparent 60%),
+      radial-gradient(ellipse 60% 40% at 80% 80%, rgba(0,198,255,0.12) 0%, transparent 50%),
+      radial-gradient(ellipse 40% 60% at 50% 50%, rgba(0,255,198,0.05) 0%, transparent 70%);
+    z-index: 0;
+    animation: bgPulse 8s ease-in-out infinite alternate;
+  }
+
+  @keyframes bgPulse {
+    0% { opacity: 0.7; }
+    100% { opacity: 1; }
+  }
+
+  /* Wave lines */
+  .waves-bg {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    height: 200px;
+    z-index: 0;
+    overflow: hidden;
+    opacity: 0.15;
+  }
+
+  .wave {
+    position: absolute;
+    bottom: 0;
+    left: -100%;
+    width: 300%;
+    height: 100px;
+    border-radius: 40% 60% 60% 40% / 40% 40% 60% 60%;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    animation: waveAnim 6s linear infinite;
+  }
+  .wave:nth-child(2) {
+    height: 70px;
+    animation-duration: 9s;
+    animation-delay: -3s;
+    opacity: 0.6;
+    background: linear-gradient(135deg, var(--accent3), var(--accent));
+  }
+  .wave:nth-child(3) {
+    height: 50px;
+    animation-duration: 12s;
+    animation-delay: -6s;
+    opacity: 0.4;
+  }
+
+  @keyframes waveAnim {
+    0% { transform: translateX(0) scaleY(1); }
+    50% { transform: translateX(25%) scaleY(1.1); }
+    100% { transform: translateX(50%) scaleY(1); }
+  }
+
+  /* Grid lines */
+  .grid-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    background-image:
+      linear-gradient(rgba(0,198,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,198,255,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+  }
+
+  .container {
+    position: relative;
+    z-index: 1;
+    max-width: 420px;
+    margin: 0 auto;
+    padding: 32px 20px 80px;
+  }
+
+  /* Header */
+  .header {
+    margin-bottom: 32px;
+    animation: fadeDown 0.6s ease both;
+  }
+
+  .logo-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 6px;
+  }
+
+  .logo-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, var(--accent2), var(--accent));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+    box-shadow: var(--glow);
+    animation: iconPulse 3s ease-in-out infinite;
+  }
+
+  @keyframes iconPulse {
+    0%, 100% { box-shadow: 0 0 16px rgba(0,198,255,0.3); }
+    50% { box-shadow: 0 0 32px rgba(0,198,255,0.6); }
+  }
+
+  .logo-title {
+    font-size: 26px;
+    font-weight: 800;
+    background: linear-gradient(90deg, var(--accent), var(--accent3));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    letter-spacing: -0.5px;
+  }
+
+  .subtitle {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    margin-left: 56px;
+  }
+
+  /* Network badge */
+  .network-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 20px;
+    animation: fadeDown 0.6s 0.1s ease both;
+  }
+
+  .network-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+
+  .network-select {
+    flex: 1;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    color: var(--text);
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    padding: 10px 14px;
+    outline: none;
+    cursor: pointer;
+    transition: border-color 0.2s;
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='%234a7fa0' viewBox='0 0 16 16'%3E%3Cpath d='M7.247 11.14 2.451 5.658C1.885 5.013 2.345 4 3.204 4h9.592a1 1 0 0 1 .753 1.659l-4.796 5.48a1 1 0 0 1-1.506 0z'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: calc(100% - 12px) center;
+    padding-right: 32px;
+  }
+
+  .network-select:focus { border-color: var(--accent); }
+
+  .dot-live {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--accent3);
+    box-shadow: 0 0 8px var(--accent3);
+    animation: blink 2s ease-in-out infinite;
+    flex-shrink: 0;
+  }
+
+  @keyframes blink {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.3; }
+  }
+
+  /* Connect button */
+  .btn-connect {
+    width: 100%;
+    padding: 16px;
+    border-radius: 14px;
+    border: 1.5px solid var(--accent);
+    background: transparent;
+    color: var(--accent);
+    font-family: 'Syne', sans-serif;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    letter-spacing: 0.5px;
+    transition: all 0.25s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    margin-bottom: 24px;
+    position: relative;
+    overflow: hidden;
+    animation: fadeDown 0.6s 0.2s ease both;
+  }
+
+  .btn-connect::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, rgba(0,198,255,0.1), rgba(0,114,255,0.1));
+    opacity: 0;
+    transition: opacity 0.25s;
+  }
+
+  .btn-connect:hover::before { opacity: 1; }
+  .btn-connect:hover {
+    box-shadow: 0 0 24px rgba(0,198,255,0.3);
+    transform: translateY(-1px);
+  }
+
+  .btn-connect.connected {
+    border-color: var(--accent3);
+    color: var(--accent3);
+    background: rgba(0,255,198,0.06);
+  }
+
+  /* Main card */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 24px;
+    margin-bottom: 16px;
+    position: relative;
+    overflow: hidden;
+    animation: fadeUp 0.6s 0.3s ease both;
+  }
+
+  .card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--accent), transparent);
+    opacity: 0.6;
+  }
+
+  .card-title {
+    font-size: 20px;
+    font-weight: 800;
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .card-title span {
+    background: linear-gradient(90deg, var(--text), var(--accent));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  /* Token selector */
+  .token-select {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    padding: 14px 16px;
+    outline: none;
+    cursor: pointer;
+    transition: border-color 0.2s;
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='%234a7fa0' viewBox='0 0 16 16'%3E%3Cpath d='M7.247 11.14 2.451 5.658C1.885 5.013 2.345 4 3.204 4h9.592a1 1 0 0 1 .753 1.659l-4.796 5.48a1 1 0 0 1-1.506 0z'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: calc(100% - 14px) center;
+    padding-right: 36px;
+    margin-bottom: 12px;
+  }
+
+  .token-select:focus { border-color: var(--accent); }
+
+  /* Amount input */
+  .input-wrapper {
+    position: relative;
+    margin-bottom: 8px;
+  }
+
+  .amount-input {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    color: var(--text);
+    font-family: 'Space Mono', monospace;
+    font-size: 20px;
+    font-weight: 700;
+    padding: 16px 80px 16px 16px;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+
+  .amount-input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 16px rgba(0,198,255,0.12);
+  }
+
+  .input-tag {
+    position: absolute;
+    right: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+
+  /* Rate row */
+  .rate-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 4px;
+    margin-bottom: 16px;
+  }
+
+  .rate-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+
+  .rate-value {
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    color: var(--accent3);
+  }
+
+  /* Stake button */
+  .btn-stake {
+    width: 100%;
+    padding: 18px;
+    border-radius: 14px;
+    border: none;
+    background: linear-gradient(135deg, var(--accent2), var(--accent));
+    color: #fff;
+    font-family: 'Syne', sans-serif;
+    font-size: 16px;
+    font-weight: 800;
+    cursor: pointer;
+    letter-spacing: 0.5px;
+    transition: all 0.25s;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .btn-stake::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, rgba(255,255,255,0.1), transparent);
+    opacity: 0;
+    transition: opacity 0.25s;
+  }
+
+  .btn-stake:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 32px rgba(0,114,255,0.4);
+  }
+  .btn-stake:hover::after { opacity: 1; }
+  .btn-stake:active { transform: translateY(0); }
+
+  /* Balance card */
+  .balance-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 20px 24px;
+    animation: fadeUp 0.6s 0.4s ease both;
+  }
+
+  .balance-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    margin-bottom: 8px;
+  }
+
+  .balance-row {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+  }
+
+  .balance-amount {
+    font-family: 'Space Mono', monospace;
+    font-size: 28px;
+    font-weight: 700;
+    background: linear-gradient(90deg, var(--accent), var(--accent3));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .balance-token {
+    font-family: 'Space Mono', monospace;
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  .balance-usd {
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 4px;
+  }
+
+  /* APY badge */
+  .apy-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(0,255,198,0.08);
+    border: 1px solid rgba(0,255,198,0.2);
+    border-radius: 8px;
+    padding: 6px 12px;
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    color: var(--accent3);
+    margin-top: 12px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%) translateY(80px);
+    background: var(--surface2);
+    border: 1px solid var(--accent);
+    border-radius: 12px;
+    padding: 12px 20px;
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    color: var(--accent);
+    z-index: 100;
+    transition: transform 0.3s ease;
+    white-space: nowrap;
+    box-shadow: var(--glow);
+  }
+
+  .toast.show { transform: translateX(-50%) translateY(0); }
+
+  /* Animations */
+  @keyframes fadeDown {
+    from { opacity: 0; transform: translateY(-12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Shimmer on card hover */
+  .card:hover::before, .balance-card:hover::before {
+    opacity: 1;
+  }
+
+  .divider {
+    height: 1px;
+    background: var(--border);
+    margin: 16px 0;
+  }
+
+  .info-row {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 8px;
+  }
+
+  .info-key {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  .info-val {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    color: var(--text);
+  }
+</style>
+</head>
+<body>
+
+<div class="waves-bg">
+  <div class="wave"></div>
+  <div class="wave"></div>
+  <div class="wave"></div>
+</div>
+<div class="grid-overlay"></div>
+
+<div class="container">
+
+  <!-- Header -->
+  <div class="header">
+    <div class="logo-row">
+      <div class="logo-icon">🌊</div>
+      <div class="logo-title">WaveETH</div>
+    </div>
+    <div class="subtitle">Liquid Staking Protocol · imToken</div>
+  </div>
+
+  <!-- Network -->
+  <div class="network-row">
+    <span class="network-label">Network</span>
+    <div class="dot-live"></div>
+    <select class="network-select">
+      <option>Ethereum Mainnet</option>
+      <option>Goerli Testnet</option>
+      <option>Sepolia Testnet</option>
+    </select>
+  </div>
+
+  <!-- Connect Wallet -->
+  <button class="btn-connect" id="connectBtn" onclick="toggleConnect()">
+    <span id="connectIcon">🔗</span>
+    <span id="connectText">Connect Wallet (imToken)</span>
+  </button>
+
+  <!-- Staking Card -->
+  <div class="card">
+    <div class="card-title">
+      <span>Stake & Mint waveETH</span>
+    </div>
+
+    <select class="token-select">
+      <option>ETH — Ethereum</option>
+      <option>stETH — Lido Staked ETH</option>
+    </select>
+
+    <div class="input-wrapper">
+      <input class="amount-input" id="amountInput" type="number" value="0.01" min="0.001" step="0.001" oninput="updatePreview()" />
+      <span class="input-tag">Amount</span>
+    </div>
+
+    <div class="rate-row">
+      <span class="rate-label">You will receive</span>
+      <span class="rate-value" id="receiveAmt">≈ 0.01 waveETH</span>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="info-row">
+      <span class="info-key">Exchange Rate</span>
+      <span class="info-val">1 ETH = 1 waveETH</span>
+    </div>
+    <div class="info-row">
+      <span class="info-key">Est. Gas</span>
+      <span class="info-val">~$2.40</span>
+    </div>
+    <div class="info-row" style="margin-bottom:16px">
+      <span class="info-key">Protocol Fee</span>
+      <span class="info-val">0.5%</span>
+    </div>
+
+    <button class="btn-stake" onclick="handleStake()">
+      Stake &amp; Mint waveETH →
+    </button>
+  </div>
+
+  <!-- Balance Card -->
+  <div class="balance-card">
+    <div class="balance-label">Your waveETH Balance</div>
+    <div class="balance-row">
+      <span class="balance-amount" id="balanceAmt">0.00</span>
+      <span class="balance-token">waveETH</span>
+    </div>
+    <div class="balance-usd" id="balanceUsd">≈ $0.00 USD</div>
+    <div class="apy-badge">
+      📈 Est. APY — <strong>4.2%</strong>
+    </div>
+  </div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  let connected = false;
+  let balance = 0;
+  const ETH_PRICE = 3420;
+
+  function toggleConnect() {
+    connected = !connected;
+    const btn = document.getElementById('connectBtn');
+    const icon = document.getElementById('connectIcon');
+    const text = document.getElementById('connectText');
+
+    if (connected) {
+      btn.classList.add('connected');
+      icon.textContent = '✅';
+      text.textContent = '0x3F2a...9c4B — Connected';
+      showToast('Wallet connected successfully!');
+    } else {
+      btn.classList.remove('connected');
+      icon.textContent = '🔗';
+      text.textContent = 'Connect Wallet (imToken)';
+    }
+  }
+
+  function updatePreview() {
+    const amt = parseFloat(document.getElementById('amountInput').value) || 0;
+    document.getElementById('receiveAmt').textContent = `≈ ${amt.toFixed(4)} waveETH`;
+  }
+
+  function handleStake() {
+    if (!connected) {
+      showToast('⚠️  Please connect your wallet first');
+      return;
+    }
+
+    const amt = parseFloat(document.getElementById('amountInput').value) || 0;
+    if (amt <= 0) {
+      showToast('⚠️  Enter a valid amount');
+      return;
+    }
+
+    showToast(`⏳  Staking ${amt} ETH...`);
+
+    setTimeout(() => {
+      balance += amt;
+      document.getElementById('balanceAmt').textContent = balance.toFixed(4);
+      document.getElementById('balanceUsd').textContent = `≈ $${(balance * ETH_PRICE).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})} USD`;
+      showToast(`✅  Minted ${amt.toFixed(4)} waveETH!`);
+    }, 1800);
+  }
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(window._toastTimer);
+    window._toastTimer = setTimeout(() => t.classList.remove('show'), 3000);
+  }
+</script>
+</body>
+</html>
